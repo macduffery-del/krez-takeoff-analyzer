@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Krez Group — AI Takeoff Analyzer</title>
+<style>
+  :root {
+    --navy: #0D1B2A;
+    --navy2: #1A2B3C;
+    --teal: #008080;
+    --teal-light: #00a0a0;
+    --bg: #F4F7F6;
+    --border: #E0E0E0;
+    --purple: #7a00df;
+    --white: #ffffff;
+    --green: #00875A;
+    --red: #D32F2F;
+    --yellow: #F57F17;
+    --text: #1A2B3C;
+    --muted: #5a7080;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  header {
+    background: linear-gradient(135deg, var(--navy), var(--navy2));
+    color: var(--white);
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 3px solid var(--teal);
+  }
+  .logo { display: flex; align-items: center; gap: 14px; }
+  .logo-icon { width: 44px; height: 44px; background: var(--teal); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+  .logo-text h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
+  .logo-text p { font-size: 12px; color: #8aa8c0; margin-top: 2px; }
+  .model-badge { background: rgba(0,128,128,0.2); border: 1px solid var(--teal); color: var(--teal-light); padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+
+  .container { max-width: 1100px; margin: 0 auto; padding: 32px 24px; }
+
+  .panel { background: var(--white); border: 1px solid var(--border); border-radius: 12px; padding: 28px; margin-bottom: 24px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+  .panel-title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+  .upload-zone { border: 2px dashed var(--border); border-radius: 10px; padding: 40px; text-align: center; cursor: pointer; transition: all 0.2s; position: relative; }
+  .upload-zone:hover, .upload-zone.dragover { border-color: var(--teal); background: rgba(0,128,128,0.04); }
+  .upload-zone input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .upload-icon { font-size: 40px; margin-bottom: 12px; }
+  .upload-zone h3 { font-size: 16px; color: var(--text); margin-bottom: 6px; }
+  .upload-zone p { font-size: 13px; color: var(--muted); }
+  .upload-zone.has-file { border-color: var(--teal); background: rgba(0,128,128,0.04); }
+  .file-name { font-size: 14px; font-weight: 600; color: var(--teal); margin-top: 10px; display: none; }
+
+  .scope-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+  .scope-btn { border: 2px solid var(--border); border-radius: 10px; padding: 16px; cursor: pointer; transition: all 0.15s; background: var(--white); text-align: left; }
+  .scope-btn:hover { border-color: var(--teal); background: rgba(0,128,128,0.04); }
+  .scope-btn.selected { border-color: var(--teal); background: rgba(0,128,128,0.08); }
+  .scope-btn .scope-icon { font-size: 22px; margin-bottom: 8px; }
+  .scope-btn .scope-name { font-size: 13px; font-weight: 700; }
+  .scope-btn .scope-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .api-row input { width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; font-size: 13px; font-family: monospace; color: var(--text); outline: none; transition: border 0.15s; }
+  .api-row input:focus { border-color: var(--teal); }
+  .api-hint { font-size: 11px; color: var(--muted); margin-top: 6px; }
+  label.field-label { font-size: 12px; font-weight: 600; color: var(--muted); display: block; margin-bottom: 6px; }
+
+  select.field-select { width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font-size: 13px; color: var(--text); outline: none; cursor: pointer; background: var(--white); }
+  input.field-input { width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; font-size: 13px; outline: none; }
+  input.field-input:focus { border-color: var(--teal); }
+
+  .run-btn { width: 100%; background: linear-gradient(135deg, var(--teal), var(--teal-light)); color: white; border: none; border-radius: 10px; padding: 16px; font-size: 16px; font-weight: 700; cursor: pointer; transition: all 0.15s; letter-spacing: 0.3px; }
+  .run-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(0,128,128,0.3); }
+  .run-btn:disabled { background: #ccc; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  .progress-area { display: none; background: var(--navy); border-radius: 10px; padding: 20px 24px; margin-top: 16px; color: var(--white); }
+  .progress-area.active { display: block; }
+  .progress-steps { list-style: none; }
+  .progress-steps li { padding: 6px 0; font-size: 13px; color: #8aa8c0; display: flex; align-items: center; gap: 10px; }
+  .progress-steps li.done { color: var(--teal-light); }
+  .progress-steps li.active { color: var(--white); }
+  .step-icon { width: 20px; text-align: center; flex-shrink: 0; }
+  .spinner { display: inline-block; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .bid-card { border-radius: 12px; padding: 28px; display: flex; align-items: center; gap: 24px; margin-bottom: 24px; }
+  .bid-card.bid { background: linear-gradient(135deg, #00875A, #00a86b); }
+  .bid-card.pass { background: linear-gradient(135deg, var(--red), #ef5350); }
+  .bid-card.review { background: linear-gradient(135deg, var(--yellow), #ffb300); }
+  .bid-verdict { font-size: 48px; font-weight: 900; color: white; letter-spacing: -1px; line-height: 1; }
+  .bid-details { color: rgba(255,255,255,0.92); flex: 1; }
+  .bid-details h3 { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+  .bid-details p { font-size: 14px; line-height: 1.5; }
+  .bid-subsidiary { margin-top: 8px; background: rgba(255,255,255,0.2); display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; color: white; }
+  .bid-sf { text-align: right; color: white; flex-shrink: 0; }
+  .bid-sf .sf-num { font-size: 36px; font-weight: 900; line-height: 1; }
+  .bid-sf .sf-label { font-size: 12px; opacity: 0.8; margin-top: 4px; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); padding: 10px 14px; border-bottom: 2px solid var(--border); background: #fafafa; }
+  td { padding: 12px 14px; font-size: 13px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(0,128,128,0.03); }
+  .confidence-high { color: var(--green); font-weight: 600; }
+  .confidence-medium { color: var(--yellow); font-weight: 600; }
+  .confidence-low { color: var(--red); font-weight: 600; }
+  .flag-badge { display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 10px; margin-top: 4px; }
+  .flag-rough { background: #fff3e0; color: #e65100; }
+  .flag-bonus { background: #e8f5e9; color: #1b5e20; }
+  .flag-check { background: #fce4ec; color: #880e4f; }
+  .qty-cell { font-weight: 700; font-size: 14px; }
+  .qty-note { font-size: 11px; color: var(--muted); font-weight: 400; }
+
+  .bonus-banner { background: linear-gradient(135deg, #e8f5e9, #f1f8e9); border: 1px solid #a5d6a7; border-radius: 10px; padding: 16px 20px; display: flex; align-items: flex-start; gap: 14px; margin-bottom: 24px; }
+  .bonus-icon { font-size: 24px; flex-shrink: 0; }
+  .bonus-text h4 { font-size: 14px; font-weight: 700; color: #1b5e20; margin-bottom: 4px; }
+  .bonus-text p { font-size: 13px; color: #2e7d32; }
+
+  .flags-list { list-style: none; }
+  .flags-list li { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; font-size: 13px; border-bottom: 1px solid var(--border); }
+  .flags-list li:last-child { border-bottom: none; }
+
+  .export-btn { background: var(--navy); color: white; border: none; border-radius: 8px; padding: 10px 20px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: background 0.15s; }
+  .export-btn:hover { background: var(--navy2); }
+
+  #results { display: none; }
+  .error-box { background: #fdecea; border: 1px solid #f5c6cb; border-radius: 8px; padding: 16px 20px; color: var(--red); font-size: 13px; margin-top: 12px; display: none; }
+
+  .demo-note { background: rgba(122,0,223,0.08); border: 1px solid rgba(122,0,223,0.2); border-radius: 8px; padding: 10px 16px; font-size: 12px; color: var(--purple); margin-bottom: 16px; }
+
+  @media (max-width: 700px) {
+    header { padding: 16px; }
+    .container { padding: 16px; }
+    .bid-sf { display: none; }
+    .scope-grid { grid-template-columns: 1fr 1fr; }
+    .two-col { grid-template-columns: 1fr !important; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🏗️</div>
+    <div class="logo-text">
+      <h1>Krez Takeoff Analyzer</h1>
+      <p>AI-powered drawing scope detection</p>
+    </div>
+  </div>
+  <div class="model-badge" id="modelBadge">claude-opus-4-8</div>
+</header>
+
+<div class="container">
+
+  <div class="demo-note" id="demoNote">
+    🧪 <strong>Demo mode:</strong> No PDF uploaded yet — click "Run Analysis" to see live results using the 1022 W. Jackson pilot data.
+  </div>
+
+  <!-- UPLOAD -->
+  <div class="panel">
+    <div class="panel-title">📄 Drawing Set</div>
+    <div class="upload-zone" id="uploadZone">
+      <input type="file" id="fileInput" accept=".pdf" />
+      <div class="upload-icon">📁</div>
+      <h3>Drop PDF drawing set here</h3>
+      <p>Architectural sheets · 50–400 pages · PDF format</p>
+      <div class="file-name" id="fileName"></div>
+    </div>
+  </div>
+
+  <!-- SCOPE + SETTINGS -->
+  <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 24px;" class="two-col">
+
+    <div class="panel">
+      <div class="panel-title">🎯 Scope to Analyze</div>
+      <div class="scope-grid">
+        <div class="scope-btn selected" data-scope="spray_foam" onclick="selectScope(this)">
+          <div class="scope-icon">🟢</div>
+          <div class="scope-name">Spray Foam</div>
+          <div class="scope-sub">SPF · Closed-cell · R-30</div>
+        </div>
+        <div class="scope-btn" data-scope="k13_acoustic" onclick="selectScope(this)">
+          <div class="scope-icon">🩷</div>
+          <div class="scope-name">K-13 Acoustic</div>
+          <div class="scope-sub">Sprayed acoustical</div>
+        </div>
+        <div class="scope-btn" data-scope="intumescent" onclick="selectScope(this)">
+          <div class="scope-icon">🔴</div>
+          <div class="scope-name">Intumescent</div>
+          <div class="scope-sub">Fire protection</div>
+        </div>
+        <div class="scope-btn" data-scope="terrazzo" onclick="selectScope(this)">
+          <div class="scope-icon">🔵</div>
+          <div class="scope-name">Terrazzo</div>
+          <div class="scope-sub">Floor systems</div>
+        </div>
+        <div class="scope-btn" data-scope="fireproofing" onclick="selectScope(this)">
+          <div class="scope-icon">🟠</div>
+          <div class="scope-name">Fireproofing</div>
+          <div class="scope-sub">Structural spray</div>
+        </div>
+        <div class="scope-btn" data-scope="waterproofing" onclick="selectScope(this)">
+          <div class="scope-icon">🟡</div>
+          <div class="scope-name">Waterproofing</div>
+          <div class="scope-sub">Barrier systems</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">⚙️ Settings</div>
+      <div style="margin-bottom: 16px;">
+        <label class="field-label">MODEL</label>
+        <select id="modelSelect" class="field-select" onchange="updateModelBadge()">
+          <option value="claude-fable-5">claude-fable-5 ✨ (best — expires Jun 22)</option>
+          <option value="claude-opus-4-8" selected>claude-opus-4-8 (recommended)</option>
+          <option value="claude-opus-4-6">claude-opus-4-6</option>
+          <option value="claude-sonnet-4-6">claude-sonnet-4-6 (fast/cheap)</option>
+        </select>
+      </div>
+      <div style="margin-bottom: 16px;">
+        <label class="field-label">ANTHROPIC API KEY</label>
+        <div class="api-row">
+          <input type="password" id="apiKey" placeholder="sk-ant-..." />
+        </div>
+        <p class="api-hint">Stored in your browser only · Sent directly to Anthropic</p>
+      </div>
+      <div>
+        <label class="field-label">PROJECT NAME (optional)</label>
+        <input type="text" id="projectName" class="field-input" placeholder="e.g. 1022 West Jackson" />
+      </div>
+    </div>
+
+  </div>
+
+  <!-- RUN -->
+  <button class="run-btn" id="runBtn" onclick="runAnalysis()">
+    🚀 Run Takeoff Analysis
+  </button>
+
+  <div class="progress-area" id="progressArea">
+    <ul class="progress-steps">
+      <li id="step1"><span class="step-icon">⏳</span> Reading drawing set...</li>
+      <li id="step2"><span class="step-icon">⏳</span> Identifying scope assemblies in sections &amp; details...</li>
+      <li id="step3"><span class="step-icon">⏳</span> Tracing detail references back to floor plans...</li>
+      <li id="step4"><span class="step-icon">⏳</span> Estimating rough quantities by level...</li>
+      <li id="step5"><span class="step-icon">⏳</span> Scanning for adjacent scopes...</li>
+      <li id="step6"><span class="step-icon">⏳</span> Compiling bid call...</li>
+    </ul>
+  </div>
+
+  <div class="error-box" id="errorBox"></div>
+
+  <!-- ── RESULTS ── -->
+  <div id="results">
+    <hr style="border:none; border-top:1px solid var(--border); margin: 8px 0 24px;">
+
+    <!-- BID CALL -->
+    <div id="bidCard" class="bid-card bid">
+      <div id="bidVerdict" class="bid-verdict">BID</div>
+      <div class="bid-details">
+        <h3 id="bidHeadline"></h3>
+        <p id="bidDetail"></p>
+        <span class="bid-subsidiary" id="bidSubsidiary"></span>
+      </div>
+      <div class="bid-sf">
+        <div class="sf-num" id="bidSF"></div>
+        <div class="sf-label">rough sq ft</div>
+      </div>
+    </div>
+
+    <!-- ADJACENT SCOPE BONUS -->
+    <div class="bonus-banner" id="bonusBanner" style="display:none;">
+      <div class="bonus-icon">💡</div>
+      <div class="bonus-text">
+        <h4 id="bonusTitle"></h4>
+        <p id="bonusDetail"></p>
+      </div>
+    </div>
+
+    <!-- LOCATIONS TABLE -->
+    <div class="panel">
+      <div class="panel-title">
+        <span>📋 Scope Locations by Level</span>
+        <button class="export-btn" onclick="exportToCSV()">⬇ Export CSV</button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Level</th>
+            <th>Sheet</th>
+            <th>Location</th>
+            <th>Rough Area</th>
+            <th>Confidence</th>
+            <th>Flag</th>
+          </tr>
+        </thead>
+        <tbody id="locationsTable"></tbody>
+      </table>
+    </div>
+
+    <!-- FLAGS FOR HUMAN REVIEW -->
+    <div class="panel">
+      <div class="panel-title">⚠️ Items for Human Review</div>
+      <ul class="flags-list" id="flagsList"></ul>
+    </div>
+
+    <!-- EVIDENCE CHAIN -->
+    <div class="panel">
+      <div class="panel-title">🔍 Evidence Chain</div>
+      <p style="font-size:13px; color:var(--muted); margin-bottom:16px;">Architectural detail sheets that establish the scope — the trail from keynote to floor plan.</p>
+      <div id="evidenceList" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(280px,1fr)); gap:12px;"></div>
+    </div>
+
+    <!-- VALIDATION -->
+    <div class="panel" id="accuracyPanel" style="display:none;">
+      <div class="panel-title">📊 Recall &amp; Precision</div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;" id="accuracyGrid"></div>
+    </div>
+
+  </div><!-- /results -->
+
+</div><!-- /container -->
+
+<script src="app.js"></script>
+</body>
+</html>

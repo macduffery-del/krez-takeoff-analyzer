@@ -1,0 +1,13 @@
+{
+  "rewrites": [
+    { "source": "/api/analyze", "destination": "/api/analyze.js" }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" }
+      ]
+    }
+  ]
+}
