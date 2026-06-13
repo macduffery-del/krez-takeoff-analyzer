@@ -1,13 +1,10 @@
 {
+  "functions": {
+    "api/analyze.js": {
+      "maxDuration": 300
+    }
+  },
   "rewrites": [
     { "source": "/api/analyze", "destination": "/api/analyze.js" }
-  ],
-  "headers": [
-    {
-      "source": "/(.*)",
-      "headers": [
-        { "key": "X-Content-Type-Options", "value": "nosniff" }
-      ]
-    }
   ]
 }

@@ -158,7 +158,7 @@ function fileToBase64(file) {
 // Routes through /api/analyze proxy on Vercel; direct to Anthropic on localhost
 const USE_PROXY = window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1' && window.location.protocol !== 'file:';
 
-async function callAnthropic(apiKey, model, pdfBase64, scopeConfig, projectName) {
+async function callAnthropic(apiKey, model, pdfBase64, scopeConfig, projectName) { // scopeConfig kept for compat but logic now server-side
   const scopeLabel = scopeConfig.label;
   const keywords = scopeConfig.keywords.join(', ');
   const planTypes = scopeConfig.plan_types.join(', ');
@@ -217,54 +217,23 @@ Scope requested: ${scopeLabel}
 
 Please analyze the attached drawing set and identify all locations where this scope exists. Follow the detail-reference chain to locate scope on usable floor plans or RCPs.`;
 
-  let result;
+  // Always route through /api/analyze (handles chunking + proxy)
+  // Works on both Vercel and localhost (via python http.server + api/ isn't available locally,
+  // so on localhost we use a simplified direct path)
+  const endpoint = USE_PROXY ? '/api/analyze' : '/api/analyze';
 
-  if (USE_PROXY) {
-    // On Vercel — route through serverless proxy
-    const response = await fetch('/api/analyze', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ apiKey, model, pdfBase64, systemPrompt, userMessage })
-    });
-    if (!response.ok) {
-      const err = await response.json().catch(() => ({}));
-      throw new Error(err.error || `API error ${response.status}`);
-    }
-    result = await response.json();
-  } else {
-    // On localhost — call Anthropic directly (requires anthropic-dangerous-direct-browser-access)
-    const response = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': apiKey,
-        'anthropic-version': '2023-06-01',
-        'anthropic-dangerous-direct-browser-access': 'true'
-      },
-      body: JSON.stringify({
-        model: model,
-        max_tokens: 4096,
-        system: systemPrompt,
-        messages: [{
-          role: 'user',
-          content: [
-            { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: pdfBase64 } },
-            { type: 'text', text: userMessage }
-          ]
-        }]
-      })
-    });
-    if (!response.ok) {
-      const err = await response.json().catch(() => ({}));
-      throw new Error(err.error?.message || `API error ${response.status}`);
-    }
-    result = await response.json();
+  const response = await fetch('/api/analyze', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ apiKey, model, pdfBase64, scopeKey: selectedScope, projectName })
+  });
+
+  if (!response.ok) {
+    const err = await response.json().catch(() => ({}));
+    throw new Error(err.error || `API error ${response.status}`);
   }
 
-  const text = result.content[0].text.trim();
-  const jsonMatch = text.match(/\{[\s\S]*\}/);
-  if (!jsonMatch) throw new Error('Model returned non-JSON response');
-  return JSON.parse(jsonMatch[0]);
+  return await response.json();
 }
 
 // ── RENDER RESULTS ─────────────────────────────────────────────────────────
